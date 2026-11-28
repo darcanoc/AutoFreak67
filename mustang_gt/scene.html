@@ -1,0 +1,188 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;width:1080px;height:1920px;background:#15161a;overflow:hidden;font-family:"DejaVu Sans",Arial,sans-serif}
+  canvas{display:block}
+  .ov{position:absolute;left:0;right:0;text-align:center;color:#fff}
+  #handle{top:48px;font-size:30px;color:#9aa0aa;letter-spacing:2px}
+  #title{top:150px}
+  #title .big{font-size:120px;font-weight:900;letter-spacing:4px;line-height:1}
+  #title .big span{color:#ff3b2f}
+  #title .sub{margin-top:22px;font-size:40px;color:#ffcc33;font-weight:700;letter-spacing:6px}
+</style></head>
+<body>
+<div id="handle" class="ov">@AutoFreak67</div>
+<div id="title" class="ov"><div class="big">MUSTANG <span>GT</span></div><div class="sub">5.0 V8 · FASTBACK</div></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+const W=1080,H=1920;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H);renderer.setPixelRatio(1);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x15161a);
+scene.fog=new THREE.Fog(0x15161a,18,40);
+const camera=new THREE.PerspectiveCamera(40,W/H,0.1,100);
+
+scene.add(new THREE.HemisphereLight(0xcfd8ff,0x202024,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.6);
+sun.position.set(4,8,5);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});
+scene.add(sun);
+const rim=new THREE.DirectionalLight(0xff9a55,1.2);rim.position.set(-5,3,-4);rim.intensity=0.6;scene.add(rim);
+
+// floor: dark disc + spotlight-ish ring
+const floor=new THREE.Mesh(new THREE.CircleGeometry(12,64),new THREE.MeshStandardMaterial({color:0x222329,roughness:0.9}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const pad=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),new THREE.MeshStandardMaterial({color:0x1a1b20,roughness:1}));
+pad.rotation.x=-Math.PI/2;pad.position.y=0.002;pad.receiveShadow=true;scene.add(pad);
+// red/white curb ring like a turntable edge
+for(let i=0;i<48;i++){
+  const a=i/48*Math.PI*2;
+  const seg=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.04,0.16),new THREE.MeshStandardMaterial({color:i%2?0xffffff:0xe0262b,roughness:0.6}));
+  seg.position.set(Math.cos(a)*3.5,0.02,Math.sin(a)*3.5);seg.rotation.y=-a+Math.PI/2;seg.receiveShadow=true;scene.add(seg);
+}
+
+// ---------- materials ----------
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:0.45,metalness:0.1,...o});
+const paint=M(0xd3171e,{roughness:0.3,metalness:0.25});
+const black=M(0x111114,{roughness:0.6});
+const trim=M(0x2a2b30,{roughness:0.5});
+const glass=M(0x0d1218,{roughness:0.1,metalness:0.6,side:THREE.DoubleSide});
+const chrome=M(0xc9ccd2,{roughness:0.25,metalness:0.9});
+const tireM=M(0x161618,{roughness:0.95});
+const rimM=M(0x3a3c42,{roughness:0.35,metalness:0.8});
+const redLight=M(0xff1a1a,{emissive:0xff1010,emissiveIntensity:1.6});
+const whiteLight=M(0xffffff,{emissive:0xdfefff,emissiveIntensity:1.4});
+const caliper=M(0xe0262b);
+
+const car=new THREE.Group();scene.add(car);
+const add=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;car.add(o);return o;};
+
+// ---------- body (side profile, x = length, front at +x) ----------
+const WF=1.38,WR=-1.34,WY=0.36,AR=0.46,ACY=0.33;
+function arc(cx,cy,r,a0,a1,n=10){const p=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}return p;}
+const aS=Math.asin((0.22-ACY)/AR); // where arch meets the sill line
+const bodyPts=[
+  [2.28,0.22],
+  ...arc(WF,ACY,AR,aS,Math.PI-aS),
+  ...arc(WR,ACY,AR,aS,Math.PI-aS),
+  [-2.30,0.24],[-2.42,0.40],[-2.43,0.62],[-2.38,0.86],[-2.42,0.93],[-2.30,0.96],
+  [-1.85,0.98],[0.70,0.97],[1.55,0.90],[2.22,0.79],[2.34,0.74],[2.44,0.62],[2.46,0.50],[2.40,0.34]
+];
+// arcs run counter‑clockwise from right to left, which goes "over" each wheel when walking front→rear
+const shape=new THREE.Shape(bodyPts.map(p=>new THREE.Vector2(...p)));
+const BW=1.90,BT=0.09,BS=0.06;
+const bodyGeo=new THREE.ExtrudeGeometry(shape,{depth:BW-2*BT,bevelEnabled:true,bevelThickness:BT,bevelSize:BS,bevelSegments:3,curveSegments:8});
+bodyGeo.translate(0,0,-(BW-2*BT)/2);
+add(bodyGeo,paint);
+
+// greenhouse
+const ghPts=[[0.72,0.95],[-0.12,1.33],[-0.78,1.36],[-1.88,0.97]];
+const gh=new THREE.Shape(ghPts.map(p=>new THREE.Vector2(...p)));
+const GW=1.34,GT=0.10;
+const ghGeo=new THREE.ExtrudeGeometry(gh,{depth:GW-2*GT,bevelEnabled:true,bevelThickness:GT,bevelSize:0.05,bevelSegments:3});
+ghGeo.translate(0,0,-(GW-2*GT)/2);
+add(ghGeo,paint);
+
+// flat polygon helper (in xy, placed at given z)
+function flat(pts,z,mat){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(...p)));const g=new THREE.ShapeGeometry(s);const m=add(g,mat,0,0,z);if(z<0)m.rotation.y=Math.PI,m.position.z=z,g.scale(-1,1,1);return m;}
+const sideWin=[[0.58,1.00],[-0.10,1.29],[-0.72,1.31],[-1.20,1.13],[-1.40,1.01]];
+flat(sideWin,GW/2+0.006,glass);flat(sideWin,-GW/2-0.006,glass);
+// B-pillar
+add(new THREE.BoxGeometry(0.06,0.30,GW+0.02),black,-0.62,1.15,0).rotation.z=-0.25;
+
+// quad helper for slanted glass
+function quad(a,b,c,d,mat){const g=new THREE.BufferGeometry();const v=[...a,...b,...c,...a,...c,...d];g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.material.side=THREE.DoubleSide;car.add(m);return m;}
+function offs(p,q,amt){const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);return[-dy/l*amt,dx/l*amt];}
+{ // windshield
+  const p=[0.72,0.95],q=[-0.12,1.33];const n=offs(q,p,0.06);
+  quad([p[0]+n[0]-0.03,p[1]+n[1]+0.02,-0.60],[p[0]+n[0]-0.03,p[1]+n[1]+0.02,0.60],[q[0]+n[0]+0.03,q[1]+n[1]-0.01,0.55],[q[0]+n[0]+0.03,q[1]+n[1]-0.01,-0.55],glass.clone());
+}
+{ // rear glass on the fastback slope
+  const p=[-0.80,1.36],r=[-1.84,0.98];
+  const n1=offs(r,p,0.055);
+  quad([p[0]+n1[0]-0.06,p[1]+n1[1]-0.01,-0.52],[p[0]+n1[0]-0.06,p[1]+n1[1]-0.01,0.52],[r[0]+n1[0]+0.08,r[1]+n1[1]+0.03,0.58],[r[0]+n1[0]+0.08,r[1]+n1[1]+0.03,-0.58],glass.clone());
+}
+
+// wheel wells (dark inner)
+for(const cx of[WF,WR]){add(new THREE.CylinderGeometry(AR-0.02,AR-0.02,1.70,20,1,false,0,Math.PI),black,cx,ACY,0).rotation.set(Math.PI/2,0,Math.PI/2);}
+
+// wheels
+const wheels=[];
+function wheel(x,z){
+  const g=new THREE.Group();g.position.set(x,WY,z);car.add(g);
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.27,24),tireM);tire.rotation.x=Math.PI/2;tire.castShadow=true;g.add(tire);
+  const side=Math.sign(z);
+  const spin=new THREE.Group();g.add(spin);
+  const rimD=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,0.02,20),rimM);rimD.rotation.x=Math.PI/2;rimD.position.z=side*0.13;spin.add(rimD);
+  for(let i=0;i<5;i++){ // split 5-spoke
+    for(const o of[-0.12,0.12]){
+      const s=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.22,0.03),M(0x8d9097,{metalness:0.85,roughness:0.25}));
+      const a=i/5*Math.PI*2+o;s.position.set(Math.sin(a)*0.12,Math.cos(a)*0.12,side*0.145);s.rotation.z=-a;spin.add(s);
+    }
+  }
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.04,8),chrome);hub.rotation.x=Math.PI/2;hub.position.z=side*0.155;spin.add(hub);
+  const cal=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.16,0.06),caliper);cal.position.set(x>0?-0.15:-0.16,0.08,side*0.10);cal.rotation.z=0.6;g.add(cal);
+  wheels.push(spin);
+}
+const WZ=0.81;
+wheel(WF,WZ);wheel(WF,-WZ);wheel(WR,WZ);wheel(WR,-WZ);
+
+// side skirts
+for(const s of[1,-1]) add(new THREE.BoxGeometry(1.60,0.07,0.06),black,0.02,0.27,s*0.96);
+
+// front: shark-nose grille (front face sits at x≈2.52 because of the bevel)
+add(new THREE.BoxGeometry(0.08,0.24,0.86),black,2.50,0.48,0);
+for(let i=0;i<4;i++) add(new THREE.BoxGeometry(0.02,0.014,0.80),trim,2.545,0.40+i*0.055,0);
+add(new THREE.BoxGeometry(0.10,0.05,1.50),black,2.44,0.26,0); // splitter
+for(const s of[1,-1]){
+  // headlight housing on the upper corner of the nose
+  const hl=add(new THREE.BoxGeometry(0.10,0.10,0.34),black,2.46,0.66,s*0.66);hl.rotation.z=-0.5;
+  // tri-bar LED signature
+  for(let i=0;i<3;i++){const b=add(new THREE.BoxGeometry(0.03,0.08,0.035),whiteLight,2.515,0.655,s*(0.56+i*0.08));b.rotation.z=-0.5;}
+  // lower fang DRL
+  add(new THREE.BoxGeometry(0.03,0.12,0.035),whiteLight,2.52,0.42,s*0.52);
+  // side air intakes
+  add(new THREE.BoxGeometry(0.04,0.14,0.18),black,2.50,0.38,s*0.78);
+}
+// hood vents + center bulge
+for(const s of[1,-1]){const v=add(new THREE.BoxGeometry(0.30,0.03,0.16),black,1.75,0.905,s*0.40);v.rotation.z=0.12;}
+
+// mirrors
+for(const s of[1,-1]){
+  add(new THREE.BoxGeometry(0.10,0.04,0.12),black,0.62,1.00,s*0.74);
+  add(new THREE.BoxGeometry(0.16,0.12,0.14),paint,0.60,1.07,s*0.84);
+}
+
+// rear: tri-bar tail lights
+add(new THREE.BoxGeometry(0.04,0.22,1.62),black,-2.47,0.74,0).rotation.z=0.12;
+for(const s of[1,-1]) for(let i=0;i<3;i++){
+  add(new THREE.BoxGeometry(0.05,0.17,0.07),redLight,-2.49,0.745,s*(0.42+i*0.13)).rotation.z=0.12;
+}
+add(new THREE.BoxGeometry(0.12,0.03,1.70),black,-2.36,0.975,0); // ducktail spoiler lip
+// diffuser + quad exhaust
+add(new THREE.BoxGeometry(0.10,0.14,1.30),black,-2.40,0.30,0);
+for(const z of[-0.62,-0.48,0.48,0.62]){const e=add(new THREE.CylinderGeometry(0.055,0.055,0.14,12),chrome,-2.44,0.30,z);e.rotation.z=Math.PI/2;}
+
+car.position.y=0;
+
+// ---------- render API ----------
+window.renderFrame=(t,dur,r=13.5,a0=-0.6)=>{
+  const a=a0+t/dur*Math.PI*2;
+  camera.position.set(Math.cos(a)*r,3.6,Math.sin(a)*r);
+  camera.lookAt(0,0.55,0);
+  camera.setViewOffset(W,H,0,-120,W,H); // shift car a bit lower for the title
+  
+  renderer.render(scene,camera);
+  return true;
+};
+window.ready=true;
+</script>
+</body></html>
