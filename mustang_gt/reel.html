@@ -1,0 +1,239 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Osw;src:url(fonts/oswald.woff2) format('woff2');font-weight:200 700}
+:root{--y:#ffc400;--c:#56c8ff;--panel:rgba(10,11,15,.78)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0d0e12;font-family:Osw,Inter,sans-serif;color:#fff}
+canvas{position:absolute;inset:0}
+.abs{position:absolute}
+#handle{left:60px;top:118px;font:600 30px Inter,sans-serif;letter-spacing:1px;color:#e8e8ea;display:flex;align-items:center;gap:14px}
+#handle i{width:14px;height:14px;border-radius:50%;background:var(--y);box-shadow:0 0 14px var(--y)}
+#prog{left:60px;right:60px;top:176px;display:flex;gap:10px}
+#prog div{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+#prog div b{display:block;height:100%;width:0;background:var(--y)}
+#hook{left:0;right:0;top:300px;text-align:center}
+#hook .k{font:600 34px Inter,sans-serif;letter-spacing:6px;color:var(--y)}
+#hook .t{font-weight:700;font-size:150px;line-height:1.02;letter-spacing:2px;text-transform:uppercase;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+#hook .s{margin-top:18px;font:500 36px Inter,sans-serif;color:#cfd2d8}
+#mode{left:60px;top:226px;font:700 26px Inter,sans-serif;letter-spacing:4px;padding:8px 16px;border:2px solid var(--c);color:var(--c);border-radius:8px;opacity:0}
+#card{left:60px;top:1230px;width:820px;background:var(--panel);border-radius:26px;padding:34px 40px 36px;box-sizing:border-box;border-left:8px solid var(--y);backdrop-filter:blur(10px);opacity:0}
+#card .n{font:700 28px Inter,sans-serif;letter-spacing:5px;color:var(--y)}
+#card .h{font-weight:700;font-size:104px;line-height:1.0;margin-top:6px;text-transform:uppercase}
+#card .l{margin-top:16px;font:500 38px Inter,sans-serif;color:#e6e7ea;line-height:1.35}
+#card .l b{color:var(--y);font-weight:700}
+#card .l .row{opacity:0}
+#card .foot{margin-top:14px;font:400 24px Inter,sans-serif;color:#9a9ea8}
+svg{position:absolute;inset:0;pointer-events:none}
+#stats{left:60px;right:60px;top:1150px;display:grid;grid-template-columns:1fr 1fr;gap:22px;opacity:0}
+#stats .s{background:var(--panel);border-radius:24px;padding:26px 30px;border-top:6px solid var(--y)}
+#stats .v{font-weight:700;font-size:96px;line-height:1}
+#stats .v small{font-size:44px;color:var(--y);margin-left:8px}
+#stats .lab{font:600 26px Inter,sans-serif;letter-spacing:3px;color:#aeb2bb;margin-top:8px;text-transform:uppercase}
+#outro{left:0;right:0;top:1180px;text-align:center;opacity:0}
+#outro .a{font-weight:700;font-size:110px;line-height:1.05}
+#outro .a span{color:var(--y)}
+#outro .b{margin-top:26px;font:500 40px Inter,sans-serif;color:#d9dbe0}
+#flash{inset:0;background:#fff;opacity:0}
+#vig{inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 50%,rgba(0,0,0,.55) 100%)}
+</style></head>
+<body>
+<div id="vig" class="abs"></div>
+<svg id="svg" width="1080" height="1920"><defs><filter id="gl"><feGaussianBlur stdDeviation="4"/></filter></defs>
+  <path id="ln" d="" fill="none" stroke="#ffc400" stroke-width="4"/>
+  <circle id="dotg" r="22" fill="#ffc400" opacity=".35" filter="url(#gl)"/>
+  <circle id="dot" r="10" fill="#ffc400" stroke="#111" stroke-width="3"/>
+</svg>
+<div id="handle" class="abs"><i></i>@AutoFreak67</div>
+<div id="prog" class="abs"><div><b></b></div><div><b></b></div><div><b></b></div><div><b></b></div><div><b></b></div><div><b></b></div></div>
+<div id="mode" class="abs">RÖNTGENBLICK</div>
+<div id="hook" class="abs"><div class="k">FORD MUSTANG GT · 2024</div><div class="t">Was steckt<br><span style="color:var(--y)">drin?</span></div><div class="s">Jedes Bauteil in 30 Sekunden</div></div>
+<div id="card" class="abs"><div class="n"></div><div class="h"></div><div class="l"></div><div class="foot"></div></div>
+<div id="stats" class="abs">
+  <div class="s"><div class="v" data-to="446" data-dec="0">0<small>PS</small></div><div class="lab">Leistung</div></div>
+  <div class="s"><div class="v" data-to="540" data-dec="0">0<small>Nm</small></div><div class="lab">Drehmoment</div></div>
+  <div class="s"><div class="v" data-to="250" data-dec="0">0<small>km/h</small></div><div class="lab">Spitze (abgeregelt)</div></div>
+  <div class="s"><div class="v" data-to="5" data-dec="0" data-pre="~">0<small>s</small></div><div class="lab">0–100 km/h</div></div>
+</div>
+<div id="outro" class="abs"><div class="a">Folge <span>@AutoFreak67</span></div><div class="b">Welches Auto als Nächstes?<br>Schreib's in die Kommentare</div></div>
+<div id="flash" class="abs"></div>
+
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildCar } from './car.js';
+
+const W = 1080, H = 1920;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const bg = new THREE.Color(0x0d0e12); scene.background = bg;
+scene.fog = new THREE.Fog(0x0d0e12, 16, 34);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
+
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 7, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); key.shadow.bias = -0.0004;
+scene.add(key);
+const rimL = new THREE.DirectionalLight(0xffd49a, 1.0); rimL.position.set(-6, 3, -3); scene.add(rimL);
+const fill = new THREE.DirectionalLight(0x9fc4ff, 0.5); fill.position.set(-3, 2, 6); scene.add(fill);
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 96), new THREE.MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.7, metalness: 0 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+// soft studio spot on the floor
+const spotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); const gr = g.createRadialGradient(256, 256, 0, 256, 256, 256); gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); return new THREE.CanvasTexture(c); })();
+const spot = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ map: spotTex, transparent: true, depthWrite: false }));
+spot.rotation.x = -Math.PI / 2; spot.position.y = 0.002; scene.add(spot);
+// blueprint grid for x-ray mode
+const grid = new THREE.GridHelper(16, 64, 0x56c8ff, 0x56c8ff); grid.material.transparent = true; grid.material.opacity = 0; grid.material.depthWrite = false; grid.position.y = 0.004; scene.add(grid);
+
+const C = buildCar(); scene.add(C.car);
+// unique materials per part group so highlights don't bleed
+for (const name in C.parts) { C.parts[name] = C.parts[name].filter(m => m.material.emissive); for (const m of C.parts[name]) m.material = m.material.clone(); }
+
+// clipping planes for the scan transition
+const pSolid = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 10), pX = new THREE.Plane(new THREE.Vector3(1, 0, 0), -10);
+const setClip = (m, pl) => { const ms = Array.isArray(m.material) ? m.material : [m.material]; for (const mm of ms) { mm.clippingPlanes = [pl]; } };
+for (const m of C.clipSolid) { if (Array.isArray(m.material)) m.material = m.material.map(x => x.clone()); else m.material = m.material.clone(); setClip(m, pSolid); }
+C.xrayMat.clippingPlanes = [pX]; C.xrayMat.clipping = true;
+const scanBar = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.9), new THREE.MeshBasicMaterial({ color: 0x9fe3ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+scanBar.rotation.y = Math.PI / 2; scanBar.position.y = 0.8; scene.add(scanBar);
+const scanLight = new THREE.PointLight(0x7fd8ff, 0, 4); scene.add(scanLight);
+
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.05, 80);
+
+// ---------- timeline ----------
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+const V = (a) => new THREE.Vector3(...a);
+// camera keys: [time, pos, target, fov, easing]
+const K = [
+  [0.0, [10.6, 1.45, 8.6], [0.3, 1.05, 0], 34],
+  [3.0, [8.2, 1.9, 10.8], [0.1, 1.0, 0], 34],
+  [4.3, [7.0, 5.6, 8.2], [0.5, 0.75, 0], 34],
+  [5.2, [4.6, 3.6, 4.6], [1.1, 0.50, 0], 34],
+  [8.6, [3.2, 3.3, 5.1], [1.05, 0.48, 0], 34],
+  [9.6, [2.2, 2.7, 5.2], [0.35, 0.30, 0], 34],
+  [11.8, [1.0, 2.8, 5.4], [0.25, 0.30, 0], 34],
+  [12.8, [-0.6, 5.8, 7.6], [-0.6, 0.05, 0], 34],
+  [14.8, [-2.2, 5.5, 7.0], [-0.8, 0.05, 0], 34],
+  [15.9, [5.2, 1.1, 4.8], [1.40, 0.05, 0.75], 34],
+  [18.8, [3.6, 0.95, 4.6], [1.40, 0.05, 0.80], 34],
+  [19.8, [-6.6, 1.2, 4.2], [-2.0, 0.05, 0.3], 34],
+  [22.3, [-7.4, 1.4, 2.4], [-1.9, 0.10, 0], 34],
+  [23.6, [-9.5, 2.6, 9.0], [0, 0.0, 0], 34],
+];
+for (let i = 0; i <= 5; i++) { const t = 24.0 + i * 0.9, a = 2.35 - i * 0.30; K.push([t, [Math.cos(a) * 14.2, 2.6, Math.sin(a) * 14.2], [0, -0.45, 0], 34, 'lin']); }
+K.push([29.0, [11.0, 1.7, 8.2], [0.2, -0.1, 0], 34], [31.0, [9.6, 1.5, 7.6], [0.2, -0.1, 0], 34]);
+
+function camAt(t) {
+  if (t <= K[0][0]) return K[0];
+  for (let i = 1; i < K.length; i++) if (t <= K[i][0]) {
+    const a = K[i - 1], b = K[i]; let u = (t - a[0]) / (b[0] - a[0]); u = (b[4] === 'lin' && a[4] === 'lin') ? u : ease(u);
+    return [t, V(a[1]).lerp(V(b[1]), u).toArray(), V(a[2]).lerp(V(b[2]), u).toArray(), a[3] + (b[3] - a[3]) * u];
+  }
+  return K[K.length - 1];
+}
+
+const CH = [
+  { a: 4.5, b: 9.0, part: 'engine', anchor: [1.12, 0.95, 0.1], n: '01 · MOTOR', h: '5.0 L V8', l: ['<b>446 PS</b> · <b>540 Nm</b>', '8 Zylinder im 90°-V', 'Saugmotor – kein Turbo'], f: '' },
+  { a: 9.0, b: 12.0, part: 'trans', anchor: [0.30, 0.42, 0.12], n: '02 · GETRIEBE', h: '6 oder 10', l: ['<b>6-Gang</b> Handschaltung', 'oder <b>10-Gang</b> Automatik'], f: '' },
+  { a: 12.0, b: 15.0, part: 'drive', anchor: [-1.32, 0.40, 0.0], n: '03 · ANTRIEB', h: 'Hinterrad', l: ['Kardanwelle → Differenzial', 'Die ganze Kraft geht <b>nach hinten</b>'], f: '' },
+  { a: 15.0, b: 19.0, part: 'wheels', extra: 'brakes', anchor: [1.40, 0.62, 0.93], n: '04 · RÄDER & BREMSEN', h: '19 Zoll', l: ['Reifen <b>255/40</b> vorne · <b>275/40</b> hinten', '<b>Brembo</b> 6-Kolben-Bremse vorne'], f: 'Reifen & Bremsen: mit Performance-Paket' },
+  { a: 19.0, b: 22.5, part: 'exhaust', anchor: [-2.36, 0.29, 0.55], n: '05 · AUSPUFF', h: '4 Endrohre', l: ['<b>Klappenauspuff</b>', 'Leise oder laut per Knopfdruck'], f: 'Active-Valve-Auspuff: Ausstattung je nach Version' },
+];
+const $ = id => document.getElementById(id);
+const card = $('card'), rows = [];
+let curCh = -1;
+function setCard(i) {
+  if (i === curCh) return; curCh = i; if (i < 0) return;
+  const c = CH[i]; card.querySelector('.n').textContent = c.n; card.querySelector('.h').textContent = c.h;
+  card.querySelector('.l').innerHTML = c.l.map(x => `<div class="row">${x}</div>`).join(''); card.querySelector('.foot').textContent = c.f;
+}
+const proj = new THREE.Vector3();
+function toScreen(p) { proj.set(...p).project(camera); return [(proj.x * 0.5 + 0.5) * W, (-proj.y * 0.5 + 0.5) * H]; }
+
+window.renderFrame = (t) => {
+  // ---- camera
+  const [, pos, tgt, fov] = camAt(t);
+  camera.position.set(...pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(...tgt);
+  // gentle handheld drift
+  camera.position.y += Math.sin(t * 1.3) * 0.02; camera.rotateZ(Math.sin(t * 0.7) * 0.004);
+  camera.updateMatrixWorld(true);
+
+  // ---- x-ray scan
+  let scanX = 10, scanOn = 0;
+  if (t >= 3.2 && t < 4.6) { const u = ease(seg(t, 3.2, 4.6)); scanX = 2.8 - 5.6 * u; scanOn = 1; }
+  else if (t >= 4.6 && t < 22.6) scanX = -10;
+  else if (t >= 22.6 && t < 24.0) { const u = ease(seg(t, 22.6, 24.0)); scanX = -2.8 + 5.6 * u; scanOn = 1; }
+  pSolid.constant = scanX; pX.constant = -scanX;
+  scanBar.position.x = scanX; scanBar.material.opacity = scanOn * 0.55; scanLight.position.set(scanX, 0.9, 0); scanLight.intensity = scanOn * 6;
+  const xr = scanX < 9 ? 1 : 0;
+  C.xrayMat.uniforms.uAmt.value = xr;
+  const gridA = t < 3.2 ? 0 : t < 4.6 ? seg(t, 3.2, 4.6) : t < 22.6 ? 1 : 1 - seg(t, 22.6, 24);
+  grid.material.opacity = 0.22 * gridA;
+  scene.background.setRGB(0.051 - 0.02 * gridA, 0.055 - 0.015 * gridA, 0.071 + 0.01 * gridA);
+
+  // ---- chapters
+  let ci = -1; CH.forEach((c, i) => { if (t >= c.a && t < c.b) ci = i; });
+  for (const name in C.parts) for (const m of C.parts[name]) m.material.emissive.setRGB(0, 0, 0);
+  const lnEl = $('ln'), dot = $('dot'), dotg = $('dotg');
+  if (ci >= 0) {
+    const c = CH[ci]; setCard(ci);
+    const inU = ease(seg(t, c.a + 0.25, c.a + 0.75)), outU = ease(seg(t, c.b - 0.35, c.b - 0.05)), vis = inU * (1 - outU);
+    card.style.opacity = vis; card.style.transform = `translateX(${(1 - inU) * -60 + outU * -30}px)`;
+    card.querySelectorAll('.row').forEach((r, k) => { const u = ease(seg(t, c.a + 0.6 + k * 0.25, c.a + 1.0 + k * 0.25)); r.style.opacity = u * (1 - outU); r.style.transform = `translateY(${(1 - u) * 20}px)`; });
+    const pulse = 0.55 + 0.45 * Math.sin(t * 8);
+    const glow = vis * (0.35 + 0.5 * pulse);
+    for (const name of [c.part, c.extra].filter(Boolean)) for (const m of C.parts[name]) m.material.emissive.setRGB(0.55 * glow, 0.16 * glow, 0.0);
+    // callout line from card to part
+    const [sx, sy] = toScreen(c.anchor);
+    const cx = 60 + 820 * 0.30, cy = 1230;
+    const draw = ease(seg(t, c.a + 0.5, c.a + 1.0)) * (1 - outU);
+    const ex = cx + (sx - cx) * draw, ey = cy + (sy - cy) * draw;
+    const midY = cy - 60 * draw;
+    lnEl.setAttribute('d', `M${cx},${cy} L${cx + (ex - cx) * 0.0},${cy + (ey - cy) * 0.5} L${ex},${ey}`);
+    lnEl.style.opacity = draw > 0.01 ? 1 : 0;
+    dot.setAttribute('cx', sx); dot.setAttribute('cy', sy); dotg.setAttribute('cx', sx); dotg.setAttribute('cy', sy);
+    const dv = seg(t, c.a + 0.9, c.a + 1.1) * (1 - outU); dot.style.opacity = dv; dotg.style.opacity = dv * (0.3 + 0.4 * pulse);
+    dotg.setAttribute('r', 18 + 10 * pulse);
+  } else { card.style.opacity = 0; lnEl.style.opacity = 0; dot.style.opacity = 0; dotg.style.opacity = 0; }
+
+  // ---- hook
+  const hk = $('hook'); const hin = ease(seg(t, 0.1, 0.6)), hout = ease(seg(t, 2.7, 3.2));
+  hk.style.opacity = hin * (1 - hout); hk.style.transform = `translateY(${(1 - hin) * 40 - hout * 40}px) scale(${1 + 0.04 * seg(t, 0, 3)})`;
+  // ---- mode tag + progress
+  $('mode').style.opacity = t > 4.0 && t < 23.2 ? Math.min(seg(t, 4.0, 4.4), 1 - seg(t, 22.8, 23.2)) : 0;
+  const bars = document.querySelectorAll('#prog b'); const segs = [[4.5, 9], [9, 12], [12, 15], [15, 19], [19, 22.5], [24, 28.5]];
+  bars.forEach((b, i) => b.style.width = (seg(t, segs[i][0], segs[i][1]) * 100) + '%');
+  $('prog').style.opacity = seg(t, 3.0, 3.6) * (1 - seg(t, 28.6, 29.0));
+
+  // ---- stats
+  const st = $('stats'); const sin = ease(seg(t, 24.2, 24.7)), sout = ease(seg(t, 28.2, 28.6));
+  st.style.opacity = sin * (1 - sout); st.style.transform = `translateY(${(1 - sin) * 50}px)`;
+  st.querySelectorAll('.v').forEach((v, i) => {
+    const to = +v.dataset.to, u = ease(seg(t, 24.4 + i * 0.35, 25.6 + i * 0.35)); const val = Math.round(to * u);
+    v.firstChild.nodeValue = (v.dataset.pre || '') + val.toLocaleString('de-DE');
+    v.parentElement.style.opacity = seg(t, 24.3 + i * 0.35, 24.6 + i * 0.35);
+  });
+  // ---- outro
+  const o = $('outro'); const oin = ease(seg(t, 28.7, 29.3)); o.style.opacity = oin; o.style.transform = `scale(${0.92 + 0.08 * oin})`;
+  // ---- flashes on hard beats
+  let fl = 0; for (const ft of [4.5, 24.0]) if (t >= ft) fl = Math.max(fl, 1 - seg(t, ft, ft + 0.25));
+  $('flash').style.opacity = fl * 0.35;
+
+  // ---- lights on the car (DRL/taillights) pulse a bit at the start
+  renderer.render(scene, camera);
+  return true;
+};
+await document.fonts.ready;
+window.ready = true;
+</script>
+</body></html>
