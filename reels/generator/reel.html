@@ -1,0 +1,251 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Osw;src:url(fonts/oswald.woff2) format('woff2');font-weight:200 700}
+:root{--y:#ffc400;--c:#56c8ff;--panel:rgba(10,11,15,.78)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0d0e12;font-family:Osw,Inter,sans-serif;color:#fff}
+canvas{position:absolute;inset:0}
+.abs{position:absolute}
+#handle{left:60px;top:118px;font:600 30px Inter,sans-serif;letter-spacing:1px;color:#e8e8ea;display:flex;align-items:center;gap:14px}
+#handle i{width:14px;height:14px;border-radius:50%;background:var(--y);box-shadow:0 0 14px var(--y)}
+#prog{left:60px;right:60px;top:176px;display:flex;gap:10px}
+#prog div{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+#prog div b{display:block;height:100%;width:0;background:var(--y)}
+#hook{left:0;right:0;top:300px;text-align:center}
+#hook .k{font:600 34px Inter,sans-serif;letter-spacing:6px;color:var(--y)}
+#hook .t{font-weight:700;font-size:150px;line-height:1.02;letter-spacing:2px;text-transform:uppercase;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+#hook .s{margin-top:18px;font:500 36px Inter,sans-serif;color:#cfd2d8}
+#mode{left:60px;top:226px;font:700 26px Inter,sans-serif;letter-spacing:4px;padding:8px 16px;border:2px solid var(--c);color:var(--c);border-radius:8px;opacity:0}
+#card{left:60px;top:1230px;width:820px;background:var(--panel);border-radius:26px;padding:34px 40px 36px;box-sizing:border-box;border-left:8px solid var(--y);backdrop-filter:blur(10px);opacity:0}
+#card .n{font:700 28px Inter,sans-serif;letter-spacing:5px;color:var(--y)}
+#card .h{font-weight:700;font-size:104px;line-height:1.0;margin-top:6px;text-transform:uppercase}
+#card .l{margin-top:16px;font:500 38px Inter,sans-serif;color:#e6e7ea;line-height:1.35}
+#card .l b{color:var(--y);font-weight:700}
+#card .l .row{opacity:0}
+#card .foot{margin-top:14px;font:400 24px Inter,sans-serif;color:#9a9ea8}
+svg{position:absolute;inset:0;pointer-events:none}
+#stats{left:60px;right:60px;top:1150px;display:grid;grid-template-columns:1fr 1fr;gap:22px;opacity:0}
+#stats .s{background:var(--panel);border-radius:24px;padding:26px 30px;border-top:6px solid var(--y)}
+#stats .v{font-weight:700;font-size:96px;line-height:1}
+#stats .v small{font-size:44px;color:var(--y);margin-left:8px}
+#stats .lab{font:600 26px Inter,sans-serif;letter-spacing:3px;color:#aeb2bb;margin-top:8px;text-transform:uppercase}
+#outro{left:0;right:0;top:1180px;text-align:center;opacity:0}
+#outro .a{font-weight:700;font-size:110px;line-height:1.05}
+#outro .a span{color:var(--y)}
+#outro .b{margin-top:26px;font:500 40px Inter,sans-serif;color:#d9dbe0}
+#flash{inset:0;background:#fff;opacity:0}
+#vig{inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 50%,rgba(0,0,0,.55) 100%)}
+</style></head>
+<body>
+<div id="vig" class="abs"></div>
+<svg id="svg" width="1080" height="1920"><defs><filter id="gl"><feGaussianBlur stdDeviation="4"/></filter></defs>
+  <path id="ln" d="" fill="none" stroke="#ffc400" stroke-width="4"/>
+  <circle id="dotg" r="22" fill="#ffc400" opacity=".35" filter="url(#gl)"/>
+  <circle id="dot" r="10" fill="#ffc400" stroke="#111" stroke-width="3"/>
+</svg>
+<div id="handle" class="abs"><i></i>@AutoFreak67</div>
+<div id="prog" class="abs"></div>
+<div id="mode" class="abs">RÖNTGENBLICK</div>
+<div id="hook" class="abs"><div class="k"></div><div class="t"></div><div class="s"></div></div>
+<div id="card" class="abs"><div class="n"></div><div class="h"></div><div class="l"></div><div class="foot"></div></div>
+<div id="stats" class="abs"></div>
+<div id="outro" class="abs"><div class="a">Folge <span>@AutoFreak67</span></div><div class="b">Welches Auto als Nächstes?<br>Schreib's in die Kommentare</div></div>
+<div id="flash" class="abs"></div>
+
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildCar } from './gen.js';
+const CAR = new URLSearchParams(location.search).get('car');
+const cfg = (await import(`./cars/${CAR}.js`)).default;
+
+const W = 1080, H = 1920;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const bg = new THREE.Color(0x0d0e12); scene.background = bg;
+scene.fog = new THREE.Fog(0x0d0e12, 16, 34);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
+
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 7, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); key.shadow.bias = -0.0004;
+scene.add(key);
+const rimL = new THREE.DirectionalLight(0xffd49a, 1.0); rimL.position.set(-6, 3, -3); scene.add(rimL);
+const fill = new THREE.DirectionalLight(0x9fc4ff, 0.5); fill.position.set(-3, 2, 6); scene.add(fill);
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 96), new THREE.MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.7, metalness: 0 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+// soft studio spot on the floor
+const spotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); const gr = g.createRadialGradient(256, 256, 0, 256, 256, 256); gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); return new THREE.CanvasTexture(c); })();
+const spot = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ map: spotTex, transparent: true, depthWrite: false }));
+spot.rotation.x = -Math.PI / 2; spot.position.y = 0.002; scene.add(spot);
+// blueprint grid for x-ray mode
+const grid = new THREE.GridHelper(16, 64, 0x56c8ff, 0x56c8ff); grid.material.transparent = true; grid.material.opacity = 0; grid.material.depthWrite = false; grid.position.y = 0.004; scene.add(grid);
+
+document.documentElement.style.setProperty('--y', cfg.ui?.accent || '#ffc400');
+const C = buildCar(cfg); scene.add(C.car);
+document.querySelector('#hook .k').textContent = cfg.hook.k; document.querySelector('#hook .t').innerHTML = cfg.hook.t; document.querySelector('#hook .s').textContent = cfg.hook.s || 'Jedes Bauteil erklärt';
+document.getElementById('stats').innerHTML = cfg.stats.map(x => `<div class="s"><div class="v" data-to="${x.to}" data-dec="${x.dec || 0}" data-pre="${x.pre || ''}">0<small>${x.unit}</small></div><div class="lab">${x.lab}</div></div>`).join('');
+// unique materials per part group so highlights don't bleed
+for (const name in C.parts) { C.parts[name] = C.parts[name].filter(m => m.material.emissive); for (const m of C.parts[name]) m.material = m.material.clone(); }
+
+// clipping planes for the scan transition
+const pSolid = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 10), pX = new THREE.Plane(new THREE.Vector3(1, 0, 0), -10);
+const setClip = (m, pl) => { const ms = Array.isArray(m.material) ? m.material : [m.material]; for (const mm of ms) { mm.clippingPlanes = [pl]; } };
+for (const m of C.clipSolid) { if (Array.isArray(m.material)) m.material = m.material.map(x => x.clone()); else m.material = m.material.clone(); setClip(m, pSolid); }
+C.xrayMat.clippingPlanes = [pX]; C.xrayMat.clipping = true;
+const scanBar = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.9), new THREE.MeshBasicMaterial({ color: 0x9fe3ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+scanBar.rotation.y = Math.PI / 2; scanBar.position.y = 0.8; scene.add(scanBar);
+const scanLight = new THREE.PointLight(0x7fd8ff, 0, 4); scene.add(scanLight);
+
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.05, 80);
+
+// ---------- timeline ----------
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+const V = (a) => new THREE.Vector3(...a);
+// camera keys: [time, pos, target, fov, easing]
+// ---- timeline built from the config
+const L = cfg.dim.XF - cfg.dim.XR;
+const xr = cfg.chapters.filter(c => !c.solid), so = cfg.chapters.filter(c => c.solid);
+const CH = []; let tt = 4.5;
+xr.forEach((c, i) => { const d = c.dur || (i ? 3.5 : 4.5); CH.push({ ...c, a: tt, b: tt + d }); tt += d; });
+const X1 = tt; tt += 1.4;
+so.forEach(c => { const d = c.dur || 3.6; CH.push({ ...c, a: tt, b: tt + d }); tt += d; });
+const ST = tt, OT = ST + 4.4, END = OT + 3.0;
+window.TIMING = { X1, ST, OT, END, CH: CH.map(c => [c.a, c.b, c.part]) };
+const box = new THREE.Box3(), tmpB = new THREE.Box3();
+function partBox(names) { box.makeEmpty(); C.car.updateMatrixWorld(true); for (const n of names) for (const m of C.parts[n] || []) { tmpB.setFromObject(m); box.union(tmpB); } return box.clone(); }
+const MID = cfg.engine.layout === 'mid';
+const DIRS = { engine: MID ? [-0.62, 0.55, 0.58] : [0.62, 0.55, 0.58], turbo: MID ? [-0.55, 0.65, 0.52] : [0.55, 0.65, 0.52], crank: MID ? [-0.45, 0.45, 0.77] : [0.45, 0.45, 0.77],
+  prechamber: MID ? [-0.5, 0.6, 0.62] : [0.5, 0.6, 0.62], trans: [-0.68, 0.40, 0.62], drive: [0.04, 0.58, 0.81], hybrid: [-0.30, 0.60, 0.74], intake: [-0.35, 0.62, 0.70],
+  rearWheels: [-0.62, 0.72, 0.32], roof: [0.42, 0.62, 0.66], cooling: [0.2, 0.9, 0.4], wing: [-0.72, 0.42, 0.55], exhaust: [-0.85, 0.25, 0.47], wheels: [0.70, 0.15, 0.70] };
+const KS = [];
+const R0 = 2.8 * L;
+const pol = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r];
+KS.push([0.0, pol(0.69, R0, 1.45), [0.2, 1.0, 0], 34], [3.0, pol(0.93, R0 * 0.98, 1.9), [0.0, 0.95, 0], 34], [4.3, [R0 * 0.48, 5.6, R0 * 0.6], [0, 0.7, 0], 34]);
+const firstSolid = CH.find(q => q.solid);
+for (const c of CH) {
+  const bb = partBox([c.part, c.extra].filter(Boolean)); const ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+  const dist = c.cam?.dist ?? Math.max(5.4, Math.min(10.5, 2.0 * sz.length() + 3.0));
+  const dir = new THREE.Vector3(...(c.cam?.dir || DIRS[c.part] || [0.6, 0.5, 0.6])).normalize();
+  const tgt = c.cam?.target ? new THREE.Vector3(...c.cam.target) : ctr.clone().add(new THREE.Vector3(0, -0.12 * dist / 5 - 0.05, 0));
+  const d1 = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.22);
+  c.anchor ??= [ctr.x, bb.max.y + 0.02, Math.min(bb.max.z, ctr.z + 0.15)];
+  if (c === firstSolid) KS.push([X1 + 0.8, pol(2.3, R0 * 0.72, 2.6), [-0.6, 0.45, 0], 34]);
+  KS.push([c.a + 0.6, tgt.clone().addScaledVector(dir, dist).toArray(), tgt.toArray(), 34], [c.b - 0.4, tgt.clone().addScaledVector(d1, dist * 0.94).toArray(), tgt.toArray(), 34]);
+}
+if (!so.length) KS.push([X1 + 0.9, pol(2.3, R0 * 0.72, 2.6), [-0.6, 0.45, 0], 34]);
+for (let i = 0; i <= 5; i++) KS.push([ST + i * 0.9, pol(2.35 - i * 0.30, R0 * 1.03, 2.5), [0, -0.45, 0], 34, 'lin']);
+KS.push([OT + 0.5, pol(0.65, R0 * 0.98, 1.6), [0.2, -0.1, 0], 34], [END, pol(0.65, R0 * 0.88, 1.4), [0.2, -0.1, 0], 34]);
+const K = KS.sort((a, b) => a[0] - b[0]);
+document.getElementById('prog').innerHTML = [...CH, 0].map(() => '<div><b></b></div>').join('');
+
+function camAt(t) {
+  if (t <= K[0][0]) return K[0];
+  for (let i = 1; i < K.length; i++) if (t <= K[i][0]) {
+    const a = K[i - 1], b = K[i]; let u = (t - a[0]) / (b[0] - a[0]); u = (b[4] === 'lin' && a[4] === 'lin') ? u : ease(u);
+    return [t, V(a[1]).lerp(V(b[1]), u).toArray(), V(a[2]).lerp(V(b[2]), u).toArray(), a[3] + (b[3] - a[3]) * u];
+  }
+  return K[K.length - 1];
+}
+
+const $ = id => document.getElementById(id);
+const card = $('card'), rows = [];
+let curCh = -1;
+function setCard(i) {
+  if (i === curCh) return; curCh = i; if (i < 0) return;
+  const c = CH[i]; card.querySelector('.n').textContent = c.n; card.querySelector('.h').textContent = c.h;
+  card.querySelector('.l').innerHTML = c.l.map(x => `<div class="row">${x}</div>`).join(''); card.querySelector('.foot').textContent = c.f;
+}
+const proj = new THREE.Vector3();
+function toScreen(p) { proj.set(...p).project(camera); return [(proj.x * 0.5 + 0.5) * W, (-proj.y * 0.5 + 0.5) * H]; }
+
+window.renderFrame = (t) => {
+  // ---- camera
+  const [, pos, tgt, fov] = camAt(t);
+  camera.position.set(...pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(...tgt);
+  // gentle handheld drift
+  camera.position.y += Math.sin(t * 1.3) * 0.02; camera.rotateZ(Math.sin(t * 0.7) * 0.004);
+  camera.updateMatrixWorld(true);
+
+  // ---- x-ray scan
+  let scanX = 10, scanOn = 0;
+  if (t >= 3.2 && t < 4.6) { const u = ease(seg(t, 3.2, 4.6)); scanX = 2.8 - 5.6 * u; scanOn = 1; }
+  else if (t >= 4.6 && t < X1) scanX = -10;
+  else if (t >= X1 && t < X1 + 1.4) { const u = ease(seg(t, X1, X1 + 1.4)); scanX = -2.8 + 5.6 * u; scanOn = 1; }
+  pSolid.constant = scanX; pX.constant = -scanX;
+  scanBar.position.x = scanX; scanBar.material.opacity = scanOn * 0.55; scanLight.position.set(scanX, 0.9, 0); scanLight.intensity = scanOn * 6;
+  const xr = scanX < 9 ? 1 : 0;
+  C.xrayMat.uniforms.uAmt.value = xr;
+  const gridA = t < 3.2 ? 0 : t < 4.6 ? seg(t, 3.2, 4.6) : t < X1 ? 1 : 1 - seg(t, X1, X1 + 1.4);
+  grid.material.opacity = 0.22 * gridA;
+  scene.background.setRGB(0.051 - 0.02 * gridA, 0.055 - 0.015 * gridA, 0.071 + 0.01 * gridA);
+
+  // ---- chapters
+  let ci = -1; CH.forEach((c, i) => { if (t >= c.a && t < c.b) ci = i; });
+  for (const name in C.parts) for (const m of C.parts[name]) m.material.emissive.setRGB(0, 0, 0);
+  const lnEl = $('ln'), dot = $('dot'), dotg = $('dotg');
+  if (ci >= 0) {
+    const c = CH[ci]; setCard(ci);
+    const inU = ease(seg(t, c.a + 0.25, c.a + 0.75)), outU = ease(seg(t, c.b - 0.35, c.b - 0.05)), vis = inU * (1 - outU);
+    card.style.opacity = vis; card.style.transform = `translateX(${(1 - inU) * -60 + outU * -30}px)`;
+    card.querySelectorAll('.row').forEach((r, k) => { const u = ease(seg(t, c.a + 0.6 + k * 0.25, c.a + 1.0 + k * 0.25)); r.style.opacity = u * (1 - outU); r.style.transform = `translateY(${(1 - u) * 20}px)`; });
+    const pulse = 0.55 + 0.45 * Math.sin(t * 8);
+    const glow = vis * (0.35 + 0.5 * pulse);
+    for (const name of [c.part, c.extra].filter(Boolean)) for (const m of C.parts[name]) m.material.emissive.setRGB(0.55 * glow, 0.16 * glow, 0.0);
+    // callout line from card to part
+    const [sx, sy] = toScreen(c.anchor);
+    const cx = 60 + 820 * 0.30, cy = 1230;
+    const draw = ease(seg(t, c.a + 0.5, c.a + 1.0)) * (1 - outU);
+    const ex = cx + (sx - cx) * draw, ey = cy + (sy - cy) * draw;
+    const midY = cy - 60 * draw;
+    lnEl.setAttribute('d', `M${cx},${cy} L${cx + (ex - cx) * 0.0},${cy + (ey - cy) * 0.5} L${ex},${ey}`);
+    lnEl.style.opacity = draw > 0.01 ? 1 : 0;
+    dot.setAttribute('cx', sx); dot.setAttribute('cy', sy); dotg.setAttribute('cx', sx); dotg.setAttribute('cy', sy);
+    const dv = seg(t, c.a + 0.9, c.a + 1.1) * (1 - outU); dot.style.opacity = dv; dotg.style.opacity = dv * (0.3 + 0.4 * pulse);
+    dotg.setAttribute('r', 18 + 10 * pulse);
+  } else { card.style.opacity = 0; lnEl.style.opacity = 0; dot.style.opacity = 0; dotg.style.opacity = 0; }
+
+  // ---- hook
+  const hk = $('hook'); const hin = ease(seg(t, 0.1, 0.6)), hout = ease(seg(t, 2.7, 3.2));
+  hk.style.opacity = hin * (1 - hout); hk.style.transform = `translateY(${(1 - hin) * 40 - hout * 40}px) scale(${1 + 0.04 * seg(t, 0, 3)})`;
+  // ---- mode tag + progress
+  $('mode').style.opacity = t > 4.0 && t < X1 + 0.4 ? Math.min(seg(t, 4.0, 4.4), 1 - seg(t, X1, X1 + 0.4)) : 0;
+  const bars = document.querySelectorAll('#prog b'); const segs = [...CH.map(c => [c.a, c.b]), [ST, OT]];
+  bars.forEach((b, i) => b.style.width = (seg(t, segs[i][0], segs[i][1]) * 100) + '%');
+  $('prog').style.opacity = seg(t, 3.0, 3.6) * (1 - seg(t, OT, OT + 0.4));
+
+  // ---- stats
+  const st = $('stats'); const sin = ease(seg(t, ST + 0.2, ST + 0.7)), sout = ease(seg(t, OT - 0.4, OT));
+  st.style.opacity = sin * (1 - sout); st.style.transform = `translateY(${(1 - sin) * 50}px)`;
+  st.querySelectorAll('.v').forEach((v, i) => {
+    const to = +v.dataset.to, dec = +v.dataset.dec, u = ease(seg(t, ST + 0.4 + i * 0.35, ST + 1.6 + i * 0.35)); const val = to * u;
+    v.firstChild.nodeValue = (v.dataset.pre || '') + val.toLocaleString('de-DE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    v.parentElement.style.opacity = seg(t, ST + 0.3 + i * 0.35, ST + 0.6 + i * 0.35);
+  });
+  // ---- outro
+  const o = $('outro'); const oin = ease(seg(t, OT + 0.2, OT + 0.8)); o.style.opacity = oin; o.style.transform = `scale(${0.92 + 0.08 * oin})`;
+  // ---- flashes on hard beats
+  let fl = 0; for (const ft of [4.5, ST]) if (t >= ft) fl = Math.max(fl, 1 - seg(t, ft, ft + 0.25));
+  $('flash').style.opacity = fl * 0.35;
+
+  const ghostOn = ci >= 0 && CH[ci].ghost ? (1 - seg(t, CH[ci].b - 0.4, CH[ci].b)) * seg(t, CH[ci].a, CH[ci].a + 0.5) : 0;
+  for (const m of C.parts.engine) { m.material.transparent = ghostOn > 0; m.material.opacity = 1 - 0.8 * ghostOn; m.material.depthWrite = ghostOn < 0.5; }
+  C.steerRear(ci >= 0 && CH[ci].steer ? 0.07 * Math.sin((t - CH[ci].a) * Math.PI * 1.1) * seg(t, CH[ci].a, CH[ci].a + 0.4) : 0);
+  renderer.render(scene, camera);
+  return true;
+};
+await document.fonts.ready;
+window.ready = true;
+</script>
+</body></html>

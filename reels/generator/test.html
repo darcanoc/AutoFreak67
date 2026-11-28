@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#111}</style></head><body>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildCar } from './gen.js';
+const cfg=(await import('./cars/'+new URLSearchParams(location.search).get('car')+'.js')).default;
+const W=1080,H=1920;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.localClippingEnabled=true;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101115);
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(3,7,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});scene.add(sun);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(20,64),new THREE.MeshStandardMaterial({color:0x0b0b0d,roughness:0.8,metalness:0.0}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const C=buildCar(cfg);window.C=C;scene.add(C.car);scene.environmentIntensity=0.6;
+C.xrayMat.uniforms.uAmt.value=0; for(const m of C.clipXray) m.visible=false;
+const cam=new THREE.PerspectiveCamera(30,W/H,0.1,100);
+window.shot=(a,r,h,ty,fov)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(Math.cos(a)*r,h,Math.sin(a)*r);cam.lookAt(0,ty,0);renderer.render(scene,cam);};
+window.ready=true;
+</script></body></html>
