@@ -165,7 +165,7 @@ let curCh = -1;
 function setCard(i) {
   if (i === curCh) return; curCh = i; if (i < 0) return;
   const c = CH[i]; card.querySelector('.n').textContent = c.n; card.querySelector('.h').textContent = c.h;
-  card.querySelector('.l').innerHTML = c.l.map(x => `<div class="row">${x}</div>`).join(''); card.querySelector('.foot').textContent = c.f;
+  card.querySelector('.l').innerHTML = c.l.map(x => `<div class="row">${x}</div>`).join(''); card.querySelector('.foot').textContent = c.f || ''; window.__fitCard && window.__fitCard();
 }
 const proj = new THREE.Vector3();
 function toScreen(p) { proj.set(...p).project(camera); return [(proj.x * 0.5 + 0.5) * W, (-proj.y * 0.5 + 0.5) * H]; }
@@ -246,6 +246,10 @@ window.renderFrame = (t) => {
   return true;
 };
 await document.fonts.ready;
+// shrink long words so nothing gets cut at the frame edge
+function fitText(el, maxW, start) { el.style.display = 'inline-block'; let fs = start; el.style.fontSize = fs + 'px'; while (el.offsetWidth > maxW && fs > 40) { fs -= 4; el.style.fontSize = fs + 'px'; } }
+fitText(document.querySelector('#hook .t'), 1000, 150);
+window.__fitCard = () => fitText(card.querySelector('.h'), 740, 104);
 window.ready = true;
 </script>
 </body></html>
