@@ -91,7 +91,7 @@ spot.rotation.x = -Math.PI / 2; spot.position.y = 0.002; scene.add(spot);
 const grid = new THREE.GridHelper(16, 64, 0x56c8ff, 0x56c8ff); grid.material.transparent = true; grid.material.opacity = 0; grid.material.depthWrite = false; grid.position.y = 0.004; scene.add(grid);
 
 document.documentElement.style.setProperty('--y', cfg.ui?.accent || '#ffc400');
-const C = buildCar(cfg); scene.add(C.car);
+const C = cfg.glb ? await (await import('./glbcar.js')).buildGlbCar(cfg) : buildCar(cfg); scene.add(C.car);
 document.querySelector('#hook .k').textContent = cfg.hook.k; document.querySelector('#hook .t').innerHTML = cfg.hook.t; document.querySelector('#hook .s').textContent = cfg.hook.s || 'Jedes Bauteil erklärt';
 document.getElementById('stats').innerHTML = cfg.stats.map(x => `<div class="s"><div class="v" data-to="${x.to}" data-dec="${x.dec || 0}" data-pre="${x.pre || ''}">0<small>${x.unit}</small></div><div class="lab">${x.lab}</div></div>`).join('');
 // unique materials per part group so highlights don't bleed
@@ -140,6 +140,7 @@ for (const c of CH) {
   const dir = new THREE.Vector3(...(c.cam?.dir || DIRS[c.part] || [0.6, 0.5, 0.6])).normalize();
   const tgt = c.cam?.target ? new THREE.Vector3(...c.cam.target) : ctr.clone().add(new THREE.Vector3(0, -0.12 * dist / 5 - 0.05, 0));
   const d1 = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.22);
+  if (!c.anchor && c.part === 'turbo' && C.parts.turbo?.length) { const b1 = new THREE.Box3().setFromObject(C.parts.turbo[0]); const c1 = b1.getCenter(new THREE.Vector3()); c.anchor = [c1.x, b1.max.y, c1.z]; }
   c.anchor ??= [ctr.x, bb.max.y + 0.02, Math.min(bb.max.z, ctr.z + 0.15)];
   if (c === firstSolid) KS.push([X1 + 0.8, pol(2.3, R0 * 0.72, 2.6), [-0.6, 0.45, 0], 34]);
   KS.push([c.a + 0.6, tgt.clone().addScaledVector(dir, dist).toArray(), tgt.toArray(), 34], [c.b - 0.4, tgt.clone().addScaledVector(d1, dist * 0.94).toArray(), tgt.toArray(), 34]);
