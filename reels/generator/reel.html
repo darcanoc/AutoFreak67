@@ -91,7 +91,20 @@ spot.rotation.x = -Math.PI / 2; spot.position.y = 0.002; scene.add(spot);
 const grid = new THREE.GridHelper(16, 64, 0x56c8ff, 0x56c8ff); grid.material.transparent = true; grid.material.opacity = 0; grid.material.depthWrite = false; grid.position.y = 0.004; scene.add(grid);
 
 document.documentElement.style.setProperty('--y', cfg.ui?.accent || '#ffc400');
+const PARAMS = new URLSearchParams(location.search);
+const FOREST = (PARAMS.get('env') || cfg.env) === 'forest';
+const PACE = +(PARAMS.get('pace') || cfg.pace || 1);
 const C = cfg.glb ? await (await import('./glbcar.js')).buildGlbCar(cfg) : buildCar(cfg); scene.add(C.car);
+let forest = null, pivots = [];
+if (FOREST) {
+  const { buildForest, makeWheelPivots } = await import('./forest.js');
+  floor.visible = false; spot.visible = false; grid.visible = false;
+  forest = buildForest(scene, { seed: (cfg.id || 'x').length * 7 });
+  key.color.set(0xfff1dc); key.intensity = 2.6; key.position.set(-4, 9, 5);
+  if (cfg.glb) pivots = makeWheelPivots(C.car, C.parts.wheels || [], C.parts.brakes || []);
+}
+const SPEED = cfg.speed ?? 9; // m/s ≈ 32 km/h cruising
+const WHEEL_R = cfg.dim.RF || 0.34;
 document.querySelector('#hook .k').textContent = cfg.hook.k; document.querySelector('#hook .t').innerHTML = cfg.hook.t; document.querySelector('#hook .s').textContent = cfg.hook.s || 'Jedes Bauteil erklärt';
 document.getElementById('stats').innerHTML = cfg.stats.map(x => `<div class="s"><div class="v" data-to="${x.to}" data-dec="${x.dec || 0}" data-pre="${x.pre || ''}">0<small>${x.unit}</small></div><div class="lab">${x.lab}</div></div>`).join('');
 // unique materials per part group so highlights don't bleed
@@ -118,10 +131,10 @@ const V = (a) => new THREE.Vector3(...a);
 const L = cfg.dim.XF - cfg.dim.XR;
 const xr = cfg.chapters.filter(c => !c.solid), so = cfg.chapters.filter(c => c.solid);
 const CH = []; let tt = 4.5;
-xr.forEach((c, i) => { const d = c.dur || (i ? 3.5 : 4.5); CH.push({ ...c, a: tt, b: tt + d }); tt += d; });
+xr.forEach((c, i) => { const d = (c.dur || (i ? 3.5 : 4.5)) * PACE; CH.push({ ...c, a: tt, b: tt + d }); tt += d; });
 const X1 = tt; tt += 1.4;
-so.forEach(c => { const d = c.dur || 3.6; CH.push({ ...c, a: tt, b: tt + d }); tt += d; });
-const ST = tt, OT = ST + 4.4, END = OT + 3.0;
+so.forEach(c => { const d = (c.dur || 3.6) * PACE; CH.push({ ...c, a: tt, b: tt + d }); tt += d; });
+const ST = tt, OT = ST + 4.4 * PACE, END = OT + 3.0 * Math.min(PACE, 1.2);
 window.TIMING = { X1, ST, OT, END, CH: CH.map(c => [c.a, c.b, c.part]) };
 const box = new THREE.Box3(), tmpB = new THREE.Box3();
 function partBox(names) { box.makeEmpty(); C.car.updateMatrixWorld(true); for (const n of names) for (const m of C.parts[n] || []) { tmpB.setFromObject(m); box.union(tmpB); } return box.clone(); }
@@ -146,7 +159,7 @@ for (const c of CH) {
   KS.push([c.a + 0.6, tgt.clone().addScaledVector(dir, dist).toArray(), tgt.toArray(), 34], [c.b - 0.4, tgt.clone().addScaledVector(d1, dist * 0.94).toArray(), tgt.toArray(), 34]);
 }
 if (!so.length) KS.push([X1 + 0.9, pol(2.3, R0 * 0.72, 2.6), [-0.6, 0.45, 0], 34]);
-for (let i = 0; i <= 5; i++) KS.push([ST + i * 0.9, pol(2.35 - i * 0.30, R0 * 1.03, 2.5), [0, -0.45, 0], 34, 'lin']);
+for (let i = 0; i <= 5; i++) KS.push([ST + i * 0.9 * PACE, pol(2.35 - i * 0.30, R0 * 1.03, 2.5), [0, -0.45, 0], 34, 'lin']);
 KS.push([OT + 0.5, pol(0.65, R0 * 0.98, 1.6), [0.2, -0.1, 0], 34], [END, pol(0.65, R0 * 0.88, 1.4), [0.2, -0.1, 0], 34]);
 const K = KS.sort((a, b) => a[0] - b[0]);
 document.getElementById('prog').innerHTML = [...CH, 0].map(() => '<div><b></b></div>').join('');
@@ -189,8 +202,9 @@ window.renderFrame = (t) => {
   const xr = scanX < 9 ? 1 : 0;
   C.xrayMat.uniforms.uAmt.value = xr;
   const gridA = t < 3.2 ? 0 : t < 4.6 ? seg(t, 3.2, 4.6) : t < X1 ? 1 : 1 - seg(t, X1, X1 + 1.4);
-  grid.material.opacity = 0.22 * gridA;
-  scene.background.setRGB(0.051 - 0.02 * gridA, 0.055 - 0.015 * gridA, 0.071 + 0.01 * gridA);
+  grid.material.opacity = FOREST ? 0 : 0.22 * gridA;
+  if (!FOREST) scene.background.setRGB(0.051 - 0.02 * gridA, 0.055 - 0.015 * gridA, 0.071 + 0.01 * gridA);
+  if (FOREST) { const dist = SPEED * t; forest.update(dist); const ang = -dist / WHEEL_R; for (const p of pivots) p.rotation.z = ang; for (const w of C.wheels || []) w.rotation.z = ang; C.car.position.y = 0.006 * Math.sin(t * 9.0) + 0.004 * Math.sin(t * 5.3); }
 
   // ---- chapters
   let ci = -1; CH.forEach((c, i) => { if (t >= c.a && t < c.b) ci = i; });
