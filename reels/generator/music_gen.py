@@ -137,6 +137,11 @@ place(fx, whoosh(0.5, False), T['ST'], 0.5)  # chapter swishes
 def v8(rpm_curve, dur):
     n = int(dur * SR); t = np.arange(n) / SR
     rpm = np.interp(t, *rpm_curve)
+    if SND.get('ev'):  # electric: two-tone inverter whine + gentle noise
+        f = 180 + rpm * 0.42
+        ph1 = np.cumsum(f) / SR; ph2 = np.cumsum(f * 2.71) / SR
+        x = 0.55 * np.sin(2 * np.pi * ph1) + 0.25 * np.sin(2 * np.pi * ph2) + 0.15 * lp(rng.standard_normal(n), 2500)
+        return np.tanh(1.4 * x) * 0.9
     crank = rpm / 60.0
     ph = np.cumsum(crank) / SR  # crank revolutions
     fire = SND.get('cyl', 8) / 2 * ph

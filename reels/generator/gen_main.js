@@ -284,10 +284,12 @@ export function buildCar(cfg) {
   // ---------------- internals ----------------
   const metal = (c = 0x9aa0a8, r = 0.35) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.85, roughness: r });
   const E = cfg.engine;
-  const eng = new THREE.Group(); eng.position.set(E.x, E.y, 0); if (E.tilt) eng.rotation.x = E.tilt; car.add(eng);
-  const banks = E.type === 'inline' ? 1 : 2; const cpb = E.cyl / banks;
-  const L = 0.095 * cpb + 0.20; const blockM = metal(0x8f949c, 0.45), headM = metal(0xb4b9c0, 0.3), coverM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(E.coverColor || '#15171c'), roughness: 0.25, clearcoat: 1, metalness: 0.4 });
+  const EV = E.type === 'none';
+  const eng = new THREE.Group(); eng.position.set(E.x, E.y, 0); if (E.tilt) eng.rotation.x = E.tilt; if (E.rotY) eng.rotation.y = E.rotY; car.add(eng);
+  const banks = E.type === 'inline' ? 1 : 2; const cpb = EV ? 2 : E.cyl / banks;
+  const L = EV ? 0.4 : (E.rotY ? 0.0 : 0) + 0.095 * cpb + 0.20; const blockM = metal(0x8f949c, 0.45), headM = metal(0xb4b9c0, 0.3), coverM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(E.coverColor || '#15171c'), roughness: 0.25, clearcoat: 1, metalness: 0.4 });
   const bw = E.type === 'flat' ? 0.30 : E.type === 'inline' ? 0.20 : 0.36;
+  if (!EV) {
   addPart('engine', new THREE.Mesh(new THREE.BoxGeometry(L, 0.26, bw), blockM), eng);
   const pan = addPart('engine', new THREE.Mesh(new THREE.BoxGeometry(L - 0.06, 0.09, bw - 0.08), blockM), eng); pan.position.y = E.type === 'flat' ? -0.17 : -0.17;
   const bankAng = E.type === 'flat' ? PI / 2 : E.type === 'inline' ? 0 : (E.bank ?? 90) * PI / 360;
@@ -325,18 +327,27 @@ export function buildCar(cfg) {
     addPart('intake', new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.05, 12), new THREE.MeshStandardMaterial({ color: 0x23252b, roughness: 0.5, metalness: 0.3 })));
   }
   if (E.airbox) { const ab = addPart('intake', new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.12, 0.34), new THREE.MeshStandardMaterial({ color: 0x1c1d22, roughness: 0.5 })), eng); ab.position.set(0, 0.40, 0); }
+  if (E.supercharger) { // roots-type blower sitting in the V, belt-driven from the front
+    const scM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(E.scColor || '#c22a1f'), metalness: 0.5, roughness: 0.3, clearcoat: 1 });
+    const sc = addPart('charger', new THREE.Mesh(new THREE.CapsuleGeometry(0.11, L - 0.30, 6, 18), scM), eng); sc.rotation.z = PI / 2; sc.scale.set(1, 1, 1.3); sc.position.set(-0.02, E.layout === 'front' ? 0.30 : 0.36, 0);
+    const pu = addPart('charger', new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 24), metal(0x8a8d93, 0.3)), eng); pu.rotation.z = PI / 2; pu.position.set(L / 2 + 0.03, E.layout === 'front' ? 0.30 : 0.36, 0);
+    const ic = addPart('charger', new THREE.Mesh(new THREE.BoxGeometry(L - 0.25, 0.05, 0.26), metal(0x6a6e75, 0.4)), eng); ic.position.set(-0.02, E.layout === 'front' ? 0.42 : 0.48, 0);
+  }
+  }
   // radiators
   const radM = () => new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: 0.7, roughness: 0.4 });
   for (const [p, sz] of cfg.radiators || [[[XF - 0.30, 0.38, 0], [0.04, 0.30, 0.9]]]) { const m = addPart('cooling', new THREE.Mesh(new THREE.BoxGeometry(...sz), radM())); m.position.set(...p); }
 
   // gearbox / transaxle
-  const T = cfg.trans; const trM = metal(0x9ba1a9, 0.4);
-  const gb = addPart('trans', new THREE.Mesh(new THREE.BoxGeometry(T.len ?? 0.45, 0.26, 0.30), trM)); gb.position.set(T.x, T.y ?? 0.34, 0);
+  const T = cfg.trans || { x: E.x, len: 0.2, none: true }; const trM = metal(0x9ba1a9, 0.4);
   const engBack = E.x - L / 2, engFront = E.x + L / 2;
+  if (!T.none) {
+  const gb = addPart('trans', new THREE.Mesh(new THREE.BoxGeometry(T.len ?? 0.45, 0.26, 0.30), trM)); gb.position.set(T.x, T.y ?? 0.34, 0);
   const bell = addPart('trans', new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.12, 28), trM)); bell.rotation.z = PI / 2;
   if (E.layout === 'mid' || !T.transaxle) bell.position.set(engBack - 0.06, E.y - 0.02, 0); else bell.position.set(engBack - 0.06, E.y - 0.02, 0);
   if (T.transaxle) { // torque tube from the engine to the rear gearbox
     const tt = addPart('trans', new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, engBack - (T.x + (T.len ?? 0.45) / 2), 20), trM)); tt.rotation.z = PI / 2; tt.position.set((engBack + T.x + (T.len ?? 0.45) / 2) / 2, (E.y + (T.y ?? 0.34)) / 2 - 0.05, 0);
+  }
   }
   if (cfg.shifter) { const sh = addPart('trans', new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.30, 10), metal(0x333338))); sh.position.set(cfg.shifter.x, cfg.shifter.y, 0); const kn = addPart('trans', new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), new THREE.MeshStandardMaterial({ color: 0x111111 }))); kn.position.set(cfg.shifter.x, cfg.shifter.y + 0.16, 0); }
   // hybrid: e-motor between engine & gearbox, battery, front e-motors
@@ -344,22 +355,26 @@ export function buildCar(cfg) {
   if (H) {
     const hm = new THREE.MeshStandardMaterial({ color: 0x2a9bff, metalness: 0.6, roughness: 0.3 });
     if (H.rear) { const em = addPart('hybrid', new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.10, 32), hm)); em.rotation.z = PI / 2; em.position.set(engBack - 0.14, E.y - 0.02, 0); }
-    if (H.battery) { const bt = addPart('hybrid', new THREE.Mesh(new THREE.BoxGeometry(...H.battery.size), new THREE.MeshStandardMaterial({ color: 0x1d5fc4, metalness: 0.4, roughness: 0.4 }))); bt.position.set(...H.battery.pos); }
+    if (H.battery) { const bt = addPart(EV ? 'battery' : 'hybrid', new THREE.Mesh(new THREE.BoxGeometry(...H.battery.size), new THREE.MeshStandardMaterial({ color: 0x1d5fc4, metalness: 0.4, roughness: 0.4 }))); bt.position.set(...H.battery.pos); }
+    const MP = EV ? 'motor' : 'hybrid', BP = EV ? 'battery' : 'hybrid';
+    const emSingle = (x, rr, s = 1) => { const fm = addPart(MP, new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.24, 28), hm)); fm.rotation.x = PI / 2; fm.position.set(x, rr, 0); };
+    if (H.frontSingle) emSingle(WF, RF); if (H.rearSingle) emSingle(WR + 0.05, RR);
+    for (let i = 0; i < (H.rearAxle || 0); i++) { const s = i ? -1 : 1; const rm = addPart('hybrid', new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 28), hm)); rm.rotation.x = PI / 2; rm.position.set(WR, RR, s * 0.16); }
     for (let i = 0; i < (H.front || 0); i++) { const s = i ? -1 : 1; const fm = addPart('hybrid', new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 28), hm)); fm.rotation.x = PI / 2; fm.position.set(WF, RF, s * 0.16); }
-    const cab = addPart('hybrid', new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(...(H.battery?.pos || [0, 0.3, 0])), new THREE.Vector3(engBack - 0.14, E.y - 0.12, 0.1)]), 12, 0.015, 8), new THREE.MeshStandardMaterial({ color: 0xff7a00 })));
+    if (!EV) addPart('hybrid', new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(...(H.battery?.pos || [0, 0.3, 0])), new THREE.Vector3(engBack - 0.14, E.y - 0.12, 0.1)]), 12, 0.015, 8), new THREE.MeshStandardMaterial({ color: 0xff7a00 })));
   }
   // driveline
   const dsM = metal(0xb0b5bc, 0.25);
   const rearDiffX = WR;
   const rd = addPart('drive', new THREE.Mesh(new THREE.SphereGeometry(0.12, 28, 20), metal(0x7d828a, 0.4))); rd.position.set(rearDiffX, RR, 0);
   for (const s of [1, -1]) { const hr = addPart('drive', new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, D.WZR - 0.15, 14), dsM)); hr.rotation.x = PI / 2; hr.position.set(WR, RR, s * (D.WZR / 2)); }
-  if (E.layout === 'front' && !T.transaxle) { // prop shaft gearbox -> rear diff
+  if (E.layout === 'front' && !T.transaxle && !T.none && !(H && H.rearAxle)) { // prop shaft gearbox -> rear diff
     const x0 = T.x - (T.len ?? 0.45) / 2, x1 = rearDiffX + 0.12; const ds = addPart('drive', new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, x0 - x1, 20), dsM)); ds.rotation.z = PI / 2; ds.position.set((x0 + x1) / 2, (T.y ?? 0.34 + RR) / 2 - 0.02, 0);
   }
   if (cfg.drive === 'AWD') {
     const fd = addPart('drive', new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.24), metal(0x7d828a, 0.4))); fd.position.set(WF, RF, 0);
     for (const s of [1, -1]) { const hf = addPart('drive', new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, D.WZF - 0.15, 14), dsM)); hf.rotation.x = PI / 2; hf.position.set(WF, RF, s * (D.WZF / 2)); }
-    if (!(H && H.front)) { const xa = E.layout === 'mid' ? T.x : T.x, xb = WF; const ds2 = addPart('drive', new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, Math.abs(xb - xa), 18), dsM)); ds2.rotation.z = PI / 2; ds2.position.set((xa + xb) / 2, 0.24, 0.12); }
+    if (!(H && (H.front || H.frontSingle)) && !T.none && !(E.layout === 'front' && !E.rotY)) { const xa = E.layout === 'mid' ? T.x : T.x, xb = WF; const ds2 = addPart('drive', new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, Math.abs(xb - xa), 18), dsM)); ds2.rotation.z = PI / 2; ds2.position.set((xa + xb) / 2, 0.24, 0.12); }
   }
   // suspension springs
   const springM = new THREE.MeshStandardMaterial({ color: new THREE.Color(COL.spring || '#d0141b'), metalness: 0.4, roughness: 0.35 });
@@ -369,15 +384,15 @@ export function buildCar(cfg) {
     const arm = addPart('chassis', new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.50), metal(0x55595f, 0.5))); arm.position.set(cx, 0.21, s * (D.WZF - 0.32));
   }
   // exhaust
-  const X = cfg.exhaust; const exM = metal(0xa9aeb5, 0.3);
+  const X = cfg.exhaust || { tips: [], none: true }; const exM = metal(0xa9aeb5, 0.3);
   const mufX = XR + 0.30, mufY = X.mufY ?? 0.30;
-  for (const s of [1, -1]) {
-    const start = E.layout === 'mid' ? new THREE.Vector3(E.x, E.y - 0.05, s * (bw / 2 + 0.06)) : new THREE.Vector3(E.x, E.y - 0.12, s * (bw / 2 + 0.06));
-    const pts = E.layout === 'mid' ? [start, new THREE.Vector3((E.x + mufX) / 2, mufY + 0.05, s * 0.30), new THREE.Vector3(mufX, mufY, s * 0.30)]
+  if (!X.none) for (const s of [1, -1]) {
+    const start = E.layout !== 'front' ? new THREE.Vector3(E.x, E.y - 0.05, s * (bw / 2 + 0.06)) : new THREE.Vector3(E.x, E.y - 0.12, s * (bw / 2 + 0.06));
+    const pts = E.layout !== 'front' ? [start, new THREE.Vector3((E.x + mufX) / 2, mufY + 0.05, s * 0.30), new THREE.Vector3(mufX, mufY, s * 0.30)]
       : [start, new THREE.Vector3(E.x - 0.4, 0.20, s * 0.22), new THREE.Vector3(0, 0.20, s * 0.20), new THREE.Vector3(WR + 0.4, 0.24, s * 0.26), new THREE.Vector3(mufX, mufY, s * 0.30)];
     addPart('exhaust', new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.03, 10), exM));
   }
-  const muf = addPart('exhaust', new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.6, 6, 14), exM)); muf.rotation.x = PI / 2; muf.position.set(mufX, mufY, 0);
+  if (!X.none) { const muf = addPart('exhaust', new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.6, 6, 14), exM)); muf.rotation.x = PI / 2; muf.position.set(mufX, mufY, 0); }
   for (const [ty, tz, tr] of X.tips) {
     const r = tr ?? 0.045;
     const tip = addPart('exhaust', new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.95, 0.22, 28, 1, true), chrome.clone())); tip.rotation.z = PI / 2; const hx = hitOn([XR - 2, ty, Math.abs(tz) < 0.01 ? 0.013 : tz], [1, 0, 0]); const ex = hx ? hx.x : XR; tip.position.set(ex + 0.05, ty, tz);
