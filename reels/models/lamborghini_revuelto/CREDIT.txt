@@ -1,0 +1,4 @@
+"Free Lamborghini Revuelto" by ALIEEEN
+https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3
+License: CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: scaled/rotated, logo hidden, combined with procedural drivetrain parts for an x-ray reel.
