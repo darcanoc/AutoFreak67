@@ -105,6 +105,7 @@ if (FOREST) {
 }
 const SPEED = cfg.speed ?? 9; // m/s ≈ 32 km/h cruising
 const WHEEL_R = cfg.dim.RF || 0.34;
+if (cfg.teaser) document.getElementById('outro').innerHTML = `<div class="a">TEIL <span>2</span></div><div class="b">${cfg.teaser}<br>Folge <b style="color:var(--y)">@AutoFreak67</b>, um es nicht zu verpassen</div>`;
 document.querySelector('#hook .k').textContent = cfg.hook.k; document.querySelector('#hook .t').innerHTML = cfg.hook.t; document.querySelector('#hook .s').textContent = cfg.hook.s || 'Jedes Bauteil erklärt';
 document.getElementById('stats').innerHTML = cfg.stats.map(x => `<div class="s"><div class="v" data-to="${x.to}" data-dec="${x.dec || 0}" data-pre="${x.pre || ''}">0<small>${x.unit}</small></div><div class="lab">${x.lab}</div></div>`).join('');
 // unique materials per part group so highlights don't bleed
@@ -232,8 +233,8 @@ window.renderFrame = (t) => {
   } else { card.style.opacity = 0; lnEl.style.opacity = 0; dot.style.opacity = 0; dotg.style.opacity = 0; }
 
   // ---- hook
-  const hk = $('hook'); const hin = ease(seg(t, 0.1, 0.6)), hout = ease(seg(t, 2.7, 3.2));
-  hk.style.opacity = hin * (1 - hout); hk.style.transform = `translateY(${(1 - hin) * 40 - hout * 40}px) scale(${1 + 0.04 * seg(t, 0, 3)})`;
+  const hk = $('hook'); const hin = 1, hout = ease(seg(t, 2.7, 3.2)); // hook text is on screen from the very first frame
+  hk.style.opacity = hin * (1 - hout); hk.style.transform = `translateY(${-hout * 40}px) scale(${1.08 - 0.08 * ease(seg(t, 0, 0.35)) + 0.04 * seg(t, 0.35, 3)})`;
   // ---- mode tag + progress
   $('mode').style.opacity = t > 4.0 && t < X1 + 0.4 ? Math.min(seg(t, 4.0, 4.4), 1 - seg(t, X1, X1 + 0.4)) : 0;
   const bars = document.querySelectorAll('#prog b'); const segs = [...CH.map(c => [c.a, c.b]), [ST, OT]];
