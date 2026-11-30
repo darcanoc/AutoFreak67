@@ -265,6 +265,7 @@ await document.fonts.ready;
 // shrink long words so nothing gets cut at the frame edge
 function fitText(el, maxW, start) { el.style.display = 'inline-block'; let fs = start; el.style.fontSize = fs + 'px'; while (el.offsetWidth > maxW && fs > 40) { fs -= 4; el.style.fontSize = fs + 'px'; } }
 fitText(document.querySelector('#hook .t'), 1000, 150);
+{ const k = document.querySelector('#hook .k'); k.style.display = 'inline-block'; let fs = 34, ls = 6; while (k.offsetWidth > 900 && fs > 20) { fs -= 1; ls = Math.max(2, ls - 0.3); k.style.fontSize = fs + 'px'; k.style.letterSpacing = ls + 'px'; } }
 window.__fitCard = () => fitText(card.querySelector('.h'), 740, 104);
 window.ready = true;
 </script>
