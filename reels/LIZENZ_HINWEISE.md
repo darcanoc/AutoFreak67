@@ -11,3 +11,5 @@
 | bmw_m3cs_touring_wald | "BMW M3cs Touring" – RPMRender | Sketchfab Standard | ja (kein Credit nötig, Credit trotzdem empfohlen) |
 | mercedes_amg_sl63_wald | "Mercedes - AMG SL 63" – 3D Cars Studio | CC BY-NC 4.0 | **NEIN** – löschen, sobald der Kanal monetarisiert ist |
 | dodge_challenger_hellcat_wald | "Dodge Challenger SRT Hellcat" – VTX | CC BY-NC-SA 4.0 | **NEIN** – löschen, sobald der Kanal monetarisiert ist |
+| lamborghini_urus_se_wald | "2025 Lamborghini Urus SE" – Ddiaz Design | CC BY 4.0 | ja (Credit nötig) |
+| bmw_m2_widebody_wald | "2026 ZACOE BMW G87 M2 Widebody Carbon Fiber Kit" – Ddiaz Design | CC BY-NC-SA 4.0 | **NEIN** – löschen, sobald der Kanal monetarisiert ist |
