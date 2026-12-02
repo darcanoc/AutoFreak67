@@ -234,7 +234,7 @@ window.renderFrame = (t) => {
 
   // ---- hook
   const hk = $('hook'); const hin = 1, hout = ease(seg(t, 2.7, 3.2)); // hook text is on screen from the very first frame
-  hk.style.opacity = hin * (1 - hout); hk.style.transform = `translateY(${-hout * 40}px) scale(${1.08 - 0.08 * ease(seg(t, 0, 0.35)) + 0.04 * seg(t, 0.35, 3)})`;
+  hk.style.opacity = hin * (1 - hout); hk.style.transform = `translateY(${-hout * 40}px) scale(${1 + 0.03 * seg(t, 0, 3)})`;
   // ---- mode tag + progress
   $('mode').style.opacity = t > 4.0 && t < X1 + 0.4 ? Math.min(seg(t, 4.0, 4.4), 1 - seg(t, X1, X1 + 0.4)) : 0;
   const bars = document.querySelectorAll('#prog b'); const segs = [...CH.map(c => [c.a, c.b]), [ST, OT]];
